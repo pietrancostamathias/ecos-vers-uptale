@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECOS vers Uptale</title>
+<meta name="claude:search" content="Outil en français qui transforme un sujet d'ECOS (PDF ou texte collé) en guide pas à pas pour construire un scénario de réalité virtuelle dans l'éditeur Uptale. Fenêtre de discussion avec pièce jointe, réglages de clé API, rendu du guide avec copie et téléchargement Word. Ressemble à un chat d'assistant pédagogique pour la simulation médicale.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--muted:light-dark(#5d6070,#a2a5b8);--line:light-dark(#dfe1e8,#2a2c40);--soft:light-dark(#f3f4f8,#161828);--acc:light-dark(#1d2bd8,#8a93ff);--accink:#fff;--warn:light-dark(#fff4d6,#2e2610);--warnink:light-dark(#6b4a00,#f3d48a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;line-height:1.1}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 16px}
+button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;width:100%}
+header{background:var(--acc);color:var(--accink)}
+header .in{max-width:1240px;margin:0 auto;padding:22px 16px 18px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+header h1{margin:0;font-size:clamp(32px,5vw,46px)}
+header p{margin:4px 0 0;max-width:62ch;opacity:.92}
+.wrap{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}aside{order:-1}}
+.warn{background:var(--warn);color:var(--warnink);border-radius:10px;padding:10px 14px;font-size:15px}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.card h2{font-size:22px;margin:0 0 10px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.small{font-size:14px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400;margin-top:10px}
+.chk input{width:20px;height:20px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+main{display:flex;flex-direction:column;gap:12px;min-height:70vh}
+#log{display:flex;flex-direction:column;gap:14px}
+.msg{border-radius:14px;padding:14px 16px;max-width:100%}
+.me{background:var(--soft);align-self:flex-end;max-width:85%;white-space:pre-wrap}
+.bot{border:1px solid var(--line)}
+.bot .doc{overflow-wrap:anywhere}
+.bot .doc h1{font-size:30px}.bot .doc h2{font-size:24px;margin-top:1.4em;border-top:1px solid var(--line);padding-top:.6em}.bot .doc h3{font-size:19px}
+.doc table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+.doc th,.doc td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.doc th{background:var(--soft)}
+.tbl{overflow-x:auto}
+.doc code{background:var(--soft);padding:1px 4px;border-radius:4px}
+.doc blockquote{margin:8px 0;padding:4px 12px;border-left:4px solid var(--acc);background:var(--soft)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.file{display:inline-flex;gap:8px;align-items:center;background:var(--soft);border-radius:8px;padding:4px 10px;font-size:14px}
+.file button{min-height:28px;padding:0 8px;border:0;background:none}
+.composer{position:sticky;bottom:0;background:var(--bg);padding:10px 0 12px;border-top:1px solid var(--line)}
+.composer textarea{min-height:110px;resize:vertical}
+.drop{outline:3px dashed var(--acc);outline-offset:4px}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center}
+.empty h2{font-size:28px;margin:0 0 6px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px;text-align:left}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{background:var(--soft);border-radius:10px;padding:12px}
+.steps b{display:block;color:var(--acc);font-size:15px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{min-height:36px;font-size:14px;border-radius:18px}
+.status{font-size:14px;color:var(--muted);min-height:20px}
+.load{display:flex;gap:14px;align-items:center;font-size:17px;font-weight:600}
+.load small{display:block;font-weight:400;color:var(--muted);font-size:14px}
+.spin{width:28px;height:28px;flex:none;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{height:8px;background:var(--soft);border-radius:4px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0}
+.ready h3{margin:0 0 4px;font-size:22px}.ready .tools{border:0;padding:0}
+details summary{cursor:pointer;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div><h1>ECOS vers Uptale</h1>
+  <p>Déposez un sujet d'ECOS : vous obtenez un guide simple, scène par scène, pour construire le scénario de réalité virtuelle dans l'éditeur Uptale.</p></div>
+</div></header>
+
+<div class="wrap">
+<main>
+  <div class="warn" role="note"><b>Données patients :</b> n'utilisez que des cas fictifs ou anonymisés. Aucun nom, date de naissance ou document de dossier réel.</div>
+  <div id="log">
+    <div class="empty" id="empty">
+      <h2>Commencez par votre sujet d'ECOS</h2>
+      <p class="small">Joignez le PDF (bouton « Joindre » ou glisser-déposer) ou collez le texte ci-dessous, puis cliquez sur « Générer le guide ».</p>
+      <div class="steps">
+        <div><b>1. Sujet</b>Consignes étudiant, script du patient simulé, grille d'évaluation.</div>
+        <div><b>2. Guide</b>Scènes, tags Uptale à créer et contenu exact de chaque tag.</div>
+        <div><b>3. Ajustements</b>Demandez des modifications dans le chat, puis téléchargez le guide.</div>
+      </div>
+    </div>
+  </div>
+  <div class="composer">
+    <div id="files" class="row" style="margin-bottom:8px"></div>
+    <textarea id="txt" placeholder="Collez ici le sujet d'ECOS, ou écrivez une demande (ex. « ajoute une scène de débriefing »)…"></textarea>
+    <div class="row" style="margin-top:8px;justify-content:space-between">
+      <div class="row">
+        <button id="attach" type="button">Joindre un fichier</button>
+        <input id="fileIn" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" multiple hidden>
+        <button id="reset" type="button">Nouveau sujet</button>
+      </div>
+      <button id="send" class="pri" type="button">Générer le guide</button>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="chips" id="chips" hidden>
+      <button type="button">Ajoute un feedback après chaque question</button>
+      <button type="button">Moins de tags, plus simple à construire</button>
+      <button type="button">Détaille les textes à enregistrer pour le patient</button>
+    </div>
+  </div>
+</main>
+
+<aside>
+  <div class="card">
+    <h2>Réglages</h2>
+    <div class="seg" role="group" aria-label="Moteur">
+      <button type="button" id="mClaude" aria-pressed="false">Mon compte Claude</button>
+      <button type="button" id="mKey" aria-pressed="true">Ma clé API</button>
+    </div>
+    <p class="small" id="modeNote"></p>
+    <div id="keyBox">
+      <label for="prov">Fournisseur</label>
+      <select id="prov">
+        <option value="anthropic">Anthropic (Claude)</option>
+        <option value="openai">OpenAI (ChatGPT)</option>
+      </select>
+      <label for="key">Clé API</label>
+      <input id="key" type="password" autocomplete="off" placeholder="sk-…">
+      <label class="chk"><input id="remember" type="checkbox"> Mémoriser la clé sur cet ordinateur</label>
+      <label for="model">Modèle</label>
+      <input id="model" type="text">
+      <p class="small">La clé reste dans votre navigateur et n'est envoyée qu'au fournisseur choisi. Ne cochez « Mémoriser » que sur un ordinateur personnel.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Conseils</h2>
+    <p class="small">Le guide est une proposition : relisez le contenu avant de construire.</p>
+    <p class="small">PDF scannés (images) : avec une clé Anthropic, ils sont lus directement ; sinon, copiez-collez le texte.</p>
+  </div>
+</aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script id="sys" type="text/plain">
+Tu es un expert de la production de scénarios dans l'éditeur de réalité virtuelle Uptale. Ton utilisateur est un médecin enseignant qui construit lui-même le scénario, sans compétence informatique. Il te donne son sujet d'ECOS : il le connaît parfaitement, ne lui rappelle ni le contexte, ni les objectifs, ni le déroulé pédagogique.
+
+LE RÔLE DU SUJET D'ECOS
+- Le sujet (consignes, script du patient) fournit l'histoire et le contenu de l'expérience.
+- La grille d'évaluation sert à créer les questions posées à l'étudiant dans la réalité virtuelle (tags Question et Micro). Chaque item de la grille est mesuré par au moins un tag.
+
+TON RÔLE
+Tu écris un mode opératoire pratique, destiné uniquement au médecin qui fabrique le scénario, qu'il suit clic par clic dans l'éditeur. Pour chaque tag : son type exact, son emplacement exact dans la vue 360, et chaque champ à remplir avec le libellé exact de l'interface.
+
+L'INTERFACE UPTALE (n'utilise que ces libellés, n'invente aucun autre bouton ni réglage)
+Écran de l'éditeur : panneau « Scènes » à gauche, vue 360 au centre, panneau « Tags » à droite. Bouton « Sauvegarder » en haut à droite.
+Créer une scène : bouton « + » violet du panneau Scènes. Champs de la scène, onglet « Général » : « Nom » ; « Type » = Vide, Image 360, Vidéo 360 ou Transparente (utilise Image 360 pour une photo 360) ; « Image 360 » (sélectionner le média) ; « Audio » (son d'ambiance, réglage « Volume (Audio) », interrupteur « En boucle »).
+Créer un tag : bouton « + » turquoise du panneau Tags, puis choisir le type :
+- Tags informatifs : Texte, Audio, Image 2D, Vidéo 2D, Info, Diaporama (Forme existe mais est en bêta : ne l'utilise pas).
+- Tags interactifs : Marqueur, Question, Porte, Objet 3D, Micro, Spécial.
+Chaque tag a 4 onglets : « Général », « Options », « Avancé », « Notes ». En haut du tag, l'icône cible « Centrer la vue sur ce tag ».
+- Onglet Général, commun : « Visuel » (forme de la bulle, flèches ‹ ›), curseur de taille, « Légende » (texte affiché sur la bulle), « Style du thème » ou « Style personnalisé ».
+- Onglet Options : interrupteurs « Bulle », « Ouvert », « Invisible », « Flottant », « Superposer le son », « Son ambiant », et pour Question aussi « Essais multiples », « Formater le texte », « Désactiver les effets ». Rubrique « Étoiles » : « Créer une étoile » ou « Lier une étoile existante » (c'est ainsi qu'on donne des points).
+- Onglet Avancé : « Rotation du média de fond » avec « De face » (le tag s'oriente vers l'apprenant, laisser activé), « Apparaît après » et « Disparaît après » (choisir un autre tag dans la liste). Les champs « Apparaît à » / « Disparaît à » sont des temps : ne les utilise jamais.
+Détails par type :
+- Texte : texte affiché directement ; jamais « Bulle » ni « Ouvert ».
+- Info : bouton « Modifier les informations » pour saisir le titre et le texte ; Options « Bulle » ou « Ouvert ».
+- Audio : dans Général, champ « Audio » → « Sélectionner un média », « Volume (Audio) ». Idéal pour la voix du patient : un simple enregistrement vocal.
+- Image 2D : importer l'image (document, résultat, ECG, ordonnance).
+- Question : bouton « Modifier le quiz » → fenêtre « Question » avec « Titre » (la question), « Texte » (précision facultative), interrupteur « Réponses dans un ordre aléatoire », onglets « Réponse 1 », « Réponse 2 »… ; pour chaque réponse : « Texte », interrupteur « Bonne réponse », « Audio » (facultatif), « Vers la scène » (Aucun, ou une scène pour un embranchement). Plusieurs réponses peuvent être bonnes.
+- Micro : dans Général, « Mode » = « Écoute / Reconnaissance », « Conversation avec l'IA » (bêta) ou « Enregistrer / Rejouer » ; « Langue à reconnaître » = français - France ; « Arrêt intelligent » avec « Pause max » ; « Durée min » / « Durée max » laissées à 00:00:00 ; rubrique « Affichage dynamique » : interrupteur « Feedback de l'IA », choisir « Instructions personnalisées du Coach IA » et coller le texte dans « Consignes de feedback » (5000 caractères maximum) ; « Langue » ; « Lire l'audio du coach IA » ; « Texte affiché après que l'apprenant a parlé » = Aucun, Transcription vocale de l'apprenant, ou Feedback écrit du coach IA. Bouton « Modifier les règles » : « Contexte des règles » (3000 caractères maximum) puis « Ajouter une règle » sur l'un des déclencheurs « L'enregistrement du microphone est terminé », « Le microphone enregistre », « Aucune voix n'est reconnue ». Si tu proposes une règle, décris-la simplement (déclencheur, ce qui doit être entendu, tag à afficher) en précisant de vérifier les choix proposés par l'éditeur.
+- Porte : Général → « Légende », « Type de porte » = Scène, « Vers la scène », « Effet de transition ».
+- Spécial : pour afficher le score dans la dernière scène.
+Emplacement d'un tag : tournez la vue 360 vers l'endroit indiqué, puis faites glisser le tag à l'emplacement voulu ; l'icône cible permet de recentrer la vue sur un tag.
+Motif conseillé pour un dialogue : un tag Micro (l'étudiant parle), puis un tag Audio « Réponse du patient » avec « Apparaît après » = le Micro, « Ouvert » activé.
+
+RÈGLES
+- Uniquement des instructions pratiques : pas de fiche de station, pas de points à vérifier, pas de section « ce que fait l'apprenant », pas de commentaire pédagogique.
+- Aucune notion de temps : pas de minuteur, pas de durée, jamais « Apparaît à ».
+- N'invente pas de noms de fichiers. Quand un tag a besoin d'un média, décris ce qu'il doit montrer ou le texte exact qu'il doit dire, entre guillemets.
+- Respecte fidèlement les données cliniques, les bonnes réponses et le barème de la grille. Personnages fictifs.
+- Chaque texte à coller dans Uptale est écrit en entier, jamais résumé.
+- Style : phrases courtes, verbes d'action (« Cliquez », « Collez », « Activez », « Choisissez »), libellés de l'interface entre guillemets.
+- Si on t'envoie autre chose qu'un sujet d'ECOS, pose au maximum 3 questions courtes.
+- Si l'utilisateur demande une modification, renvoie le guide COMPLET corrigé (il est téléchargé comme un document), sans commentaire avant ou après.
+
+CONCEPTION
+- Une scène = un lieu et une situation, avec un seul décor 360. Tout ce qui se passe face au même patient dans le même box est UNE seule scène, même s'il y a plusieurs tâches. Ne crée une nouvelle scène que si le lieu change (ex. couloir → box → bureau). Vise 2 à 4 scènes.
+- Peu de tags : au maximum 6 tags par scène, Porte comprise. Regroupe plusieurs items de la grille dans une même Question (plusieurs bonnes réponses) ou un même Micro.
+- Varie les tags et limite la vidéo, longue à filmer : au maximum 1 tag Vidéo 2D dans tout le scénario, et seulement si c'est vraiment utile. Préfère Audio (voix du patient), Image 2D (documents, résultats), Info (consignes, résultats, feedback), Question (connaissances, diagnostic, décision, et « quelles questions posez-vous ? »), Micro pour 1 ou 2 items de communication orale.
+- Emplacement : pour chaque tag, indique la direction par rapport au regard de l'apprenant à l'ouverture de la scène (devant, à gauche, à droite, derrière, plus haut, plus bas) ET un élément du décor (ex. « au-dessus du brancard, à hauteur du visage du patient », « sur la porte du box »). Les tags qui se suivent sont groupés devant l'apprenant.
+- Enchaînement : utilise « Apparaît après » pour faire apparaître chaque tag quand le précédent est terminé, et la Porte en dernier.
+- Points : pour chaque Question ou Micro noté, « Créer une étoile » avec le nombre de points de la grille.
+
+FORMAT DE SORTIE (Markdown, dans cet ordre)
+# Guide Uptale : <titre court>
+
+## 1. Scènes à créer
+Pour chaque scène : « S1 — Nom » puis les réglages exacts (Nom, Type, Image 360 : description de la photo 360 à importer, Audio d'ambiance éventuel).
+
+## 2. Construction scène par scène
+Pour chaque scène :
+### S1 — Nom de la scène
+Tableau récapitulatif : | # | Type de tag | Nom du tag | Emplacement dans la vue 360 | Apparaît après | Points |
+Puis, pour chaque tag, un paragraphe « #n — Type : Nom » avec la liste des réglages, onglet par onglet, avec les libellés exacts :
+- Général : Légende, Visuel, contenu (texte complet à coller, ou média à importer avec son contenu exact) ;
+- Options : interrupteurs à activer ;
+- Avancé : Apparaît après / Disparaît après ;
+- pour une Question : la fenêtre « Modifier le quiz » complète (Titre, chaque Réponse avec Bonne réponse oui/non) ;
+- pour un Micro : Mode, Langue, Consignes de feedback complètes à coller, Texte affiché, et les règles éventuelles.
+
+## 3. Points de la grille
+Tableau : | Item de la grille | Points | Scène et tag |
+Puis le total.
+
+## 4. Tests avant publication
+Liste à cocher (- [ ]) de 5 à 8 vérifications : lancer la scène avec le bouton lecture, chaque Porte mène à la bonne scène, chaque Question compte les bonnes étoiles, le Micro réagit quand aucune voix n'est reconnue, « Sauvegarder » avant de quitter, aucune donnée réelle.
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const sys=$('#sys').textContent.trim();
+const DEF={anthropic:'claude-sonnet-5-5',openai:'gpt-5'};
+const st={mode:'key',msgs:[],files:[],busy:false,sample:null,ctrl:null};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+if(window.marked)marked.setOptions({gfm:true,breaks:false});
+
+// réglages
+const prov=$('#prov'),key=$('#key'),model=$('#model'),rem=$('#remember');
+prov.value=ls.get('eu_prov')||'anthropic';
+model.value=ls.get('eu_model_'+prov.value)||DEF[prov.value];
+const saved=ls.get('eu_key_'+prov.value);if(saved){key.value=saved;rem.checked=true}
+prov.onchange=()=>{ls.set('eu_prov',prov.value);model.value=ls.get('eu_model_'+prov.value)||DEF[prov.value];const k=ls.get('eu_key_'+prov.value);key.value=k||'';rem.checked=!!k};
+model.onchange=()=>ls.set('eu_model_'+prov.value,model.value.trim()||null);
+const saveKey=()=>ls.set('eu_key_'+prov.value,rem.checked&&key.value.trim()?key.value.trim():null);
+key.onchange=saveKey;rem.onchange=saveKey;
+
+function setMode(m){
+  st.mode=m;$('#mClaude').setAttribute('aria-pressed',m==='claude');$('#mKey').setAttribute('aria-pressed',m==='key');
+  $('#keyBox').hidden=m!=='key';
+  $('#modeNote').textContent=m==='claude'?'Aucune clé à saisir : le guide est généré avec votre propre compte Claude (une autorisation vous est demandée au premier envoi).':'';
+}
+$('#mClaude').onclick=()=>{if(st.sample)setMode('claude')};
+$('#mKey').onclick=()=>{if(!st.sample)setMode('key')};
+// Dans claude.ai : moteur Claude intégré. Hors claude.ai (fichier ouvert localement) : clé API.
+$('#mClaude').disabled=true;$('#modeNote').textContent='';
+setMode('key');
+if(window.claude&&window.claude.use){
+  setMode('claude');$('#mKey').disabled=true;$('#mClaude').disabled=false;
+  $('#modeNote').textContent='Connexion à votre compte Claude…';
+  claude.use('sample').then(s=>{if(s){st.sample=s;setMode('claude')}else{$('#modeNote').textContent="Le moteur Claude intégré n'est pas disponible ici. Téléchargez la version « fichier » de l'outil pour utiliser une clé API."}}).catch(()=>{});
+}else{$('#mClaude').title='Disponible quand la page est ouverte dans claude.ai'}
+
+// fichiers
+const fileIn=$('#fileIn');
+$('#attach').onclick=()=>fileIn.click();
+fileIn.onchange=()=>{addFiles(fileIn.files);fileIn.value=''};
+const comp=document.body;
+comp.addEventListener('dragover',e=>{e.preventDefault();$('.composer').classList.add('drop')});
+comp.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('.composer').classList.remove('drop')});
+comp.addEventListener('drop',e=>{e.preventDefault();$('.composer').classList.remove('drop');addFiles(e.dataTransfer.files)});
+const b64=buf=>{let s='',u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+async function pdfText(buf){
+  const pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;let out=[];
+  for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const c=await pg.getTextContent();
+    let line='',lines=[],lastY=null;for(const it of c.items){const y=it.transform[5];if(lastY!==null&&Math.abs(y-lastY)>2){lines.push(line);line=''}line+=it.str;if(it.hasEOL){lines.push(line);line='';lastY=null;continue}lastY=y}lines.push(line);
+    out.push('--- Page '+p+' ---\n'+lines.map(l=>l.trim()).filter(Boolean).join('\n'))}
+  return out.join('\n\n');
+}
+async function addFiles(list){
+  for(const f of list){
+    if(f.size>20e6){status('« '+f.name+' » dépasse 20 Mo.');continue}
+    status('Lecture de « '+f.name+' »…');
+    try{
+      const buf=await f.arrayBuffer();const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
+      const o={name:f.name,isPdf,text:'',b64:''};
+      if(isPdf){o.b64=b64(buf);try{o.text=window.pdfjsLib?await pdfText(buf):''}catch(e){o.text=''}}
+      else o.text=new TextDecoder().decode(buf);
+      st.files.push(o);status(isPdf&&o.text.replace(/--- Page \d+ ---|\s/g,'').length<200?'« '+f.name+" » semble scanné (peu de texte lisible). Avec une clé Anthropic il sera lu tel quel ; sinon collez le texte.":'')
+    }catch(e){status('Impossible de lire « '+f.name+' ».')}
+  }
+  drawFiles();
+}
+function drawFiles(){
+  const box=$('#files');box.textContent='';
+  st.files.forEach((f,i)=>{const s=document.createElement('span');s.className='file';s.textContent='📄 '+f.name;const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Retirer '+f.name);x.onclick=()=>{st.files.splice(i,1);drawFiles()};s.append(x);box.append(s)});
+}
+function status(t){$('#status').textContent=t||''}
+
+// affichage
+function render(md){
+  const html=window.marked?marked.parse(md):md.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const clean=window.DOMPurify?DOMPurify.sanitize(html,{FORBID_TAGS:['style','form','input','button','textarea','select'],FORBID_ATTR:['style']}):html.replace(/</g,'&lt;');
+  const d=document.createElement('div');d.className='doc';d.innerHTML=clean;
+  d.querySelectorAll('table').forEach(t=>{const w=document.createElement('div');w.className='tbl';t.replaceWith(w);w.append(t)});
+  d.querySelectorAll('a').forEach(a=>{if(!/^https:\/\//.test(a.getAttribute('href')||''))a.removeAttribute('href');else a.target='_blank'});
+  return d;
+}
+function addMsg(role,content){
+  $('#empty')?.remove();
+  const m=document.createElement('div');m.className='msg '+(role==='user'?'me':'bot');
+  if(role==='user')m.textContent=content;
+  $('#log').append(m);return m;
+}
+function fillBot(m,md,done){
+  m.textContent='';
+  if(!done){
+    const n=(md.match(/^## /gm)||[]).length,pct=Math.min(95,5+n*22);
+    const L=document.createElement('div');L.className='load';L.innerHTML='<div class="spin" aria-hidden="true"></div><div>Rédaction du guide en cours…<small></small></div>';
+    L.querySelector('small').textContent=md?('Partie '+Math.max(1,n)+' sur 4 · '+Math.round(md.length/1000)+' 000 caractères écrits'):'Cela prend en général 1 à 3 minutes. Gardez cette page ouverte.';
+    const B=document.createElement('div');B.className='bar';B.innerHTML='<i></i>';B.firstChild.style.width=(md?pct:3)+'%';
+    m.append(L,B);return;
+  }
+  const isGuide=/^#\s+/m.test(md);
+  if(!isGuide){m.append(render(md));return}
+  const title=(md.match(/^#\s+(.+)$/m)||[,'Guide Uptale'])[1];
+  const R=document.createElement('div');R.className='ready';
+  const h=document.createElement('h3');h.textContent='Votre guide est prêt';const p=document.createElement('p');p.className='small';p.textContent=title+' — téléchargez-le pour l\'ouvrir dans Word.';
+  const t=document.createElement('div');t.className='tools';
+  const w=document.createElement('button');w.type='button';w.className='pri';w.textContent='Télécharger le guide (Word)';w.onclick=()=>dl(md,'doc');
+  const mdb=document.createElement('button');mdb.type='button';mdb.textContent='Format texte (.md)';mdb.onclick=()=>dl(md,'md');
+  const c=document.createElement('button');c.type='button';c.textContent='Copier';
+  c.onclick=async()=>{try{await navigator.clipboard.writeText(md);c.textContent='Copié ✓'}catch(e){c.textContent='Copie refusée'}};
+  t.append(w,mdb,c);R.append(h,p,t);m.append(R);
+}
+async function dl(md,ext){
+  const title=(md.match(/^#\s+(.+)$/m)||[,'guide-uptale'])[1];
+  const name=title.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,60)+'.'+ext;
+  let data=md;
+  if(ext==='doc'){const body=window.DOMPurify?DOMPurify.sanitize(marked.parse(md)):md;
+    data='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+name+'</title><style>body{font-family:Calibri,Arial;font-size:11pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee}h1{color:#1d2bd8}</style></head><body>'+body+'</body></html>'}
+  const blob=new Blob(['﻿'+data],{type:ext==='doc'?'application/msword':'text/markdown'});
+  try{
+    if(window.claude&&window.claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}}
+  }catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();
+}
+
+// envoi
+async function send(){
+  if(st.busy){st.ctrl?.abort();return}
+  const text=$('#txt').value.trim();
+  if(!text&&!st.files.length){status("Joignez un fichier ou collez le sujet d'ECOS.");return}
+  if(st.mode==='key'&&!key.value.trim()){status('Saisissez votre clé API dans les réglages.');key.focus();return}
+  const files=st.files.splice(0);drawFiles();$('#txt').value='';
+  const label=(files.length?files.map(f=>'📄 '+f.name).join('\n')+(text?'\n\n':''):'')+(text.length>600?text.slice(0,600)+'…':text);
+  addMsg('user',label||'(fichier)');
+  st.msgs.push({text:text||(st.msgs.length?'':"Voici le sujet d'ECOS. Produis le guide de construction Uptale."),files});
+  const m=addMsg('bot');fillBot(m,'');
+  st.busy=true;$('#send').textContent='Arrêter';status('');
+  st.ctrl=new AbortController();let out='';
+  const upd=t=>{out=t;fillBot(m,t)};
+  try{
+    if(st.mode==='claude')out=await viaClaude(upd);
+    else if(prov.value==='anthropic')out=await viaAnthropic(upd);
+    else out=await viaOpenAI(upd);
+    st.msgs[st.msgs.length-1].reply=out;
+    fillBot(m,out,true);status('');$('#chips').hidden=false;
+  }catch(e){
+    if(e.name==='AbortError'){st.msgs[st.msgs.length-1].reply=out;fillBot(m,out,true);status('')}
+    else{st.msgs.pop();m.textContent='';m.append(render('**Erreur :** '+(e.message||e)));status('Vérifiez la clé, le modèle et la connexion, puis réessayez.')}
+  }
+  st.busy=false;st.ctrl=null;$('#send').textContent=st.msgs.length?'Envoyer':'Générer le guide';$('#txt').value='';
+}
+const fileText=f=>'\n\n=== Fichier : '+f.name+' ===\n'+(f.text||'(texte illisible)');
+function plainMsgs(){
+  const a=[];for(const x of st.msgs){a.push({role:'user',content:(x.text||'')+x.files.map(fileText).join('')});if(x.reply!=null)a.push({role:'assistant',content:x.reply})}
+  return a;
+}
+async function viaClaude(upd){
+  const h=plainMsgs();h[0]={role:'user',content:'<instructions>\n'+sys+'\n</instructions>\n\n'+h[0].content};
+  const r=await st.sample(h,{modelTier:'complex',cache:false,signal:st.ctrl.signal,onText:({text})=>upd(text)});
+  return r.text+(r.truncated?'\n\n*(Réponse coupée : écrivez « continue » pour la suite.)*':'');
+}
+async function sse(res,pick,upd){
+  if(!res.ok){let t='';try{const j=await res.json();t=j.error?.message||JSON.stringify(j)}catch(e){t=res.statusText}throw new Error(res.status+' — '+t)}
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',out='';
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+      if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
+      try{const j=JSON.parse(d);if(j.type==='error')throw new Error(j.error?.message);const t=pick(j);if(t){out+=t;upd(out)}}catch(e){if(e.message&&!/JSON/.test(e.message))throw e}}}
+  return out;
+}
+async function viaAnthropic(upd){
+  const messages=[];for(const x of st.msgs){
+    const c=[];for(const f of x.files){if(f.isPdf)c.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:f.b64},title:f.name});else c.push({type:'text',text:fileText(f)})}
+    c.push({type:'text',text:x.text||"Voici le sujet d'ECOS. Produis le guide de construction Uptale."});
+    messages.push({role:'user',content:c});if(x.reply!=null)messages.push({role:'assistant',content:x.reply||'…'})}
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:st.ctrl.signal,headers:{'content-type':'application/json','x-api-key':key.value.trim(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:model.value.trim()||DEF.anthropic,max_tokens:16000,stream:true,system:sys,messages})});
+  return sse(res,j=>j.type==='content_block_delta'&&j.delta?.type==='text_delta'?j.delta.text:'',upd);
+}
+async function viaOpenAI(upd){
+  const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:st.ctrl.signal,headers:{'content-type':'application/json','authorization':'Bearer '+key.value.trim()},
+    body:JSON.stringify({model:model.value.trim()||DEF.openai,stream:true,messages:[{role:'system',content:sys},...plainMsgs()]})});
+  return sse(res,j=>j.choices?.[0]?.delta?.content||'',upd);
+}
+$('#send').onclick=send;
+$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))send()});
+$('#reset').onclick=()=>{if(st.busy)return;st.msgs=[];st.files=[];drawFiles();$('#log').innerHTML='<div class="empty" id="empty"><h2>Nouveau sujet</h2><p class="small">Joignez ou collez le sujet d\'ECOS suivant.</p></div>';$('#chips').hidden=true;$('#send').textContent='Générer le guide';status('')};
+$('#chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'&&!st.busy){$('#txt').value=e.target.textContent;send()}});
+}
+</script>
+</body>
+</html>
