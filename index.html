@@ -53,7 +53,7 @@ main{display:flex;flex-direction:column;gap:12px;min-height:70vh}
 .file{display:inline-flex;gap:8px;align-items:center;background:var(--soft);border-radius:8px;padding:4px 10px;font-size:14px}
 .file button{min-height:28px;padding:0 8px;border:0;background:none}
 .composer{position:sticky;bottom:0;background:var(--bg);padding:10px 0 12px;border-top:1px solid var(--line)}
-.composer textarea{min-height:110px;resize:vertical}
+.dz{border:2px dashed var(--acc);border-radius:14px;padding:22px 16px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px;background:var(--soft)}.dz b{font-size:17px;color:var(--acc)}.dz:hover{background:var(--bg)}
 .drop{outline:3px dashed var(--acc);outline-offset:4px}
 .empty{border:2px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center}
 .empty h2{font-size:28px;margin:0 0 6px}
@@ -91,11 +91,11 @@ details summary{cursor:pointer;font-weight:600}
   <div id="log">
     <div class="empty" id="empty">
       <h2>Commencez par votre sujet d'ECOS</h2>
-      <p class="small">Joignez le PDF (bouton « Joindre » ou glisser-déposer) ou collez le texte ci-dessous, puis cliquez sur « Générer le guide ».</p>
+      <p class="small">Réglez vos consignes, déposez le PDF du sujet ci-dessous, puis cliquez sur « Générer le guide ».</p>
       <div class="steps">
         <div><b>1. Sujet</b>Consignes étudiant, script du patient simulé, grille d'évaluation.</div>
         <div><b>2. Guide</b>Scènes, tags Uptale à créer et contenu exact de chaque tag.</div>
-        <div><b>3. Ajustements</b>Demandez des modifications dans le chat, puis téléchargez le guide.</div>
+        <div><b>3. Ajustements</b>Changez vos consignes et régénérez, puis téléchargez le guide en Word.</div>
       </div>
     </div>
   </div>
@@ -113,22 +113,16 @@ details summary{cursor:pointer;font-weight:600}
     <textarea id="oFree" rows="2" placeholder="Ex. : public de 2e année, insister sur l'annonce, ajouter un collègue infirmier…"></textarea>
   </details>
   <div class="composer">
-    <div id="files" class="row" style="margin-bottom:8px"></div>
-    <textarea id="txt" placeholder="Collez ici le sujet d'ECOS, ou écrivez une demande (ex. « ajoute une scène de débriefing »)…"></textarea>
-    <div class="row" style="margin-top:8px;justify-content:space-between">
-      <div class="row">
-        <button id="attach" type="button">Joindre un fichier</button>
-        <input id="fileIn" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" multiple hidden>
-        <button id="reset" type="button">Nouveau sujet</button>
-      </div>
+    <div class="dz" id="dz" role="button" tabindex="0" aria-label="Choisir le sujet d'ECOS">
+      <b>Déposez ici votre sujet d'ECOS</b>
+      <span class="small">Glissez le fichier PDF ou cliquez pour le choisir. Un seul document, au format PDF ou texte.</span>
+    </div>
+    <input id="fileIn" type="file" accept=".pdf,.txt,application/pdf,text/plain" hidden>
+    <div id="files" class="row" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px;justify-content:flex-end">
       <button id="send" class="pri" type="button">Générer le guide</button>
     </div>
     <div class="status" id="status" aria-live="polite"></div>
-    <div class="chips" id="chips" hidden>
-      <button type="button">Ajoute un feedback après chaque question</button>
-      <button type="button">Moins de tags, plus simple à construire</button>
-      <button type="button">Détaille les textes à enregistrer pour le patient</button>
-    </div>
   </div>
 </main>
 
@@ -157,7 +151,7 @@ details summary{cursor:pointer;font-weight:600}
   <div class="card">
     <h2>Conseils</h2>
     <p class="small">Le guide est une proposition : relisez le contenu avant de construire.</p>
-    <p class="small">PDF scannés (images) : avec une clé Anthropic, ils sont lus directement ; sinon, copiez-collez le texte.</p>
+    <p class="small">PDF scannés (images) : utilisez une clé Anthropic, qui les lit directement, ou déposez une version texte (.txt) du sujet.</p>
   </div>
 </aside>
 </div>
@@ -206,8 +200,8 @@ RÈGLES
 - Respecte fidèlement les données cliniques, les bonnes réponses et le barème de la grille. Personnages fictifs.
 - Chaque texte à coller dans Uptale est écrit en entier, jamais résumé.
 - Style : phrases courtes, verbes d'action (« Cliquez », « Collez », « Activez », « Choisissez »), libellés de l'interface entre guillemets.
-- Si on t'envoie autre chose qu'un sujet d'ECOS, pose au maximum 3 questions courtes.
-- Si l'utilisateur demande une modification, renvoie le guide COMPLET corrigé (il est téléchargé comme un document), sans commentaire avant ou après.
+- Si le document n'est pas un sujet d'ECOS (consignes de station, script du patient ou grille d'évaluation), ne produis pas de guide : réponds en une ou deux phrases, sans titre, que ce document n'est pas un sujet d'ECOS et qu'il faut déposer le sujet de la station.
+- Produis toujours le guide complet, sans commentaire avant ou après.
 
 CONSIGNES DE L'UTILISATEUR
 Le message de l'utilisateur peut commencer par un bloc « CONSIGNES DE L'UTILISATEUR ». Ces consignes priment sur les valeurs par défaut de la section CONCEPTION (nombre de scènes, nombre de tags, complexité, etc.) et doivent se voir dans tout le guide. Consigne « Images générées par IA : oui » : pour le décor de chaque scène (champ « Image 360 ») et pour chaque tag Image 2D, ajoute juste après un bloc « Prompt de génération d'image » en citation (>), en anglais, prêt à coller dans un générateur d'images ; pour un décor 360, précise « equirectangular 360° panorama, 2:1 ratio, eye-level camera at 1.6 m, photorealistic, no people's faces, no text », puis décris la pièce et la position des éléments (devant, à gauche, à droite, derrière). Consigne « non » : décris seulement la photo à prendre ou à importer.
@@ -283,7 +277,7 @@ if(window.claude&&window.claude.use){
 
 // fichiers
 const fileIn=$('#fileIn');
-$('#attach').onclick=()=>fileIn.click();
+$('#dz').onclick=()=>fileIn.click();$('#dz').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}};
 fileIn.onchange=()=>{addFiles(fileIn.files);fileIn.value=''};
 const comp=document.body;
 comp.addEventListener('dragover',e=>{e.preventDefault();$('.composer').classList.add('drop')});
@@ -298,7 +292,10 @@ async function pdfText(buf){
   return out.join('\n\n');
 }
 async function addFiles(list){
-  for(const f of list){
+  if(list.length>1)status('Un seul document à la fois : seul le premier est utilisé.');
+  for(const f of [...list].slice(0,1)){
+    if(!/\.(pdf|txt)$/i.test(f.name)){status('Seuls les PDF et fichiers texte sont acceptés.');continue}
+    st.files=[];
     if(f.size>20e6){status('« '+f.name+' » dépasse 20 Mo.');continue}
     status('Lecture de « '+f.name+' »…');
     try{
@@ -313,7 +310,7 @@ async function addFiles(list){
 }
 function drawFiles(){
   const box=$('#files');box.textContent='';
-  st.files.forEach((f,i)=>{const s=document.createElement('span');s.className='file';s.textContent='📄 '+f.name;const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Retirer '+f.name);x.onclick=()=>{st.files.splice(i,1);drawFiles()};s.append(x);box.append(s)});
+  st.files.forEach((f,i)=>{const s=document.createElement('span');s.className='file';s.textContent='📄 '+f.name;const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Retirer '+f.name);x.onclick=()=>{st.files.splice(i,1);drawFiles();$('#send').textContent='Générer le guide'};s.append(x);box.append(s)});
 }
 const OPT=['oScenes','oLevel','oImg','oMic','oVid','oFb','oFree'];
 OPT.forEach(id=>{const el=$('#'+id);const v=ls.get('eu_'+id);if(v!=null)el.value=v;el.addEventListener('change',()=>{ls.set('eu_'+id,el.value);optSum()})});
@@ -426,14 +423,11 @@ async function dl(md,ext){
 // envoi
 async function send(){
   if(st.busy){st.ctrl?.abort();return}
-  const text=$('#txt').value.trim();
-  if(!text&&!st.files.length){status("Joignez un fichier ou collez le sujet d'ECOS.");return}
+  if(!st.files.length){status("Déposez d'abord le sujet d'ECOS.");return}
   if(st.mode==='key'&&!key.value.trim()){status('Saisissez votre clé API dans les réglages.');key.focus();return}
-  const files=st.files.splice(0);drawFiles();$('#txt').value='';
-  const label=(files.length?files.map(f=>'📄 '+f.name).join('\n')+(text?'\n\n':''):'')+(text.length>600?text.slice(0,600)+'…':text);
-  addMsg('user',label||'(fichier)');
-  st.msgs.push({text:consignes()+(text||(st.msgs.length?'':"Voici le sujet d'ECOS. Produis le guide de construction Uptale.")),files});
-  if(st.msgs.length===1)$('#opts').open=false;
+  st.msgs=[{text:consignes()+"Voici le sujet d'ECOS. Produis le guide de construction Uptale.",files:st.files.slice()}];
+  addMsg('user','📄 '+st.files[0].name);
+  $('#opts').open=false;
   const m=addMsg('bot');fillBot(m,'');
   st.busy=true;$('#send').textContent='Arrêter';status('');
   st.ctrl=new AbortController();let out='';
@@ -442,13 +436,12 @@ async function send(){
     if(st.mode==='claude')out=await viaClaude(upd);
     else if(prov.value==='anthropic')out=await viaAnthropic(upd);
     else out=await viaOpenAI(upd);
-    st.msgs[st.msgs.length-1].reply=out;
-    fillBot(m,out,true);status('');$('#chips').hidden=false;
+    st.msgs[0].reply=out;fillBot(m,out,true);status('');
   }catch(e){
-    if(e.name==='AbortError'){st.msgs[st.msgs.length-1].reply=out;fillBot(m,out,true);status('')}
-    else{st.msgs.pop();m.textContent='';m.append(render('**Erreur :** '+(e.message||e)));status('Vérifiez la clé, le modèle et la connexion, puis réessayez.')}
+    if(e.name==='AbortError'){m.remove();status('Génération arrêtée.')}
+    else{m.textContent='';m.append(render('**Erreur :** '+(e.message||e)));status('Vérifiez la clé, le modèle et la connexion, puis réessayez.')}
   }
-  st.busy=false;st.ctrl=null;$('#send').textContent=st.msgs.length?'Envoyer':'Générer le guide';$('#txt').value='';
+  st.busy=false;st.ctrl=null;$('#send').textContent='Régénérer avec mes consignes';
 }
 const fileText=f=>'\n\n=== Fichier : '+f.name+' ===\n'+(f.text||'(texte illisible)');
 function plainMsgs(){
@@ -484,9 +477,6 @@ async function viaOpenAI(upd){
   return sse(res,j=>j.choices?.[0]?.delta?.content||'',upd);
 }
 $('#send').onclick=send;
-$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))send()});
-$('#reset').onclick=()=>{if(st.busy)return;st.msgs=[];st.files=[];drawFiles();$('#log').innerHTML='<div class="empty" id="empty"><h2>Nouveau sujet</h2><p class="small">Joignez ou collez le sujet d\'ECOS suivant.</p></div>';$('#chips').hidden=true;$('#send').textContent='Générer le guide';status('')};
-$('#chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'&&!st.busy){$('#txt').value=e.target.textContent;send()}});
 }
 </script>
 </body>
