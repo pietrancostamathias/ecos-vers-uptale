@@ -63,6 +63,10 @@ main{display:flex;flex-direction:column;gap:12px;min-height:70vh}
 .steps b{display:block;color:var(--acc);font-size:15px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chips button{min-height:36px;font-size:14px;border-radius:18px}
+.opts summary{font-family:Spectral,Georgia,serif;font-size:20px;font-weight:600;cursor:pointer}
+.opts summary .small{font-family:Inter,sans-serif;font-weight:400;margin-left:6px}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 14px}
+.ogrid label{font-weight:600}.ogrid select{margin-top:4px;font-weight:400}
 .status{font-size:14px;color:var(--muted);min-height:20px}
 .load{display:flex;gap:14px;align-items:center;font-size:17px;font-weight:600}
 .load small{display:block;font-weight:400;color:var(--muted);font-size:14px}
@@ -95,6 +99,19 @@ details summary{cursor:pointer;font-weight:600}
       </div>
     </div>
   </div>
+  <details class="card opts" id="opts" open>
+    <summary>Vos consignes pour le guide <span class="small" id="optSum"></span></summary>
+    <div class="ogrid">
+      <label>Nombre de scènes<select id="oScenes"><option value="">Automatique</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label>Complexité du scénario<select id="oLevel"><option value="">Standard</option><option value="simple">Simple : peu de tags, construction rapide</option><option value="avancé">Avancé : plus d'interactions et d'embranchements</option></select></label>
+      <label>Images générées par IA<select id="oImg"><option value="non">Non, j'utilise mes photos</option><option value="oui">Oui, fournir les prompts d'images</option></select></label>
+      <label>Tags Micro (parole)<select id="oMic"><option value="">Quelques-uns</option><option value="aucun">Aucun</option><option value="beaucoup">Beaucoup</option></select></label>
+      <label>Vidéo 2D<select id="oVid"><option value="">1 au maximum</option><option value="aucune">Aucune</option><option value="plusieurs">Plusieurs autorisées</option></select></label>
+      <label>Feedback après chaque question<select id="oFb"><option value="oui">Oui</option><option value="non">Non, seulement à la fin</option></select></label>
+    </div>
+    <label for="oFree">Autres consignes (facultatif)</label>
+    <textarea id="oFree" rows="2" placeholder="Ex. : public de 2e année, insister sur l'annonce, ajouter un collègue infirmier…"></textarea>
+  </details>
   <div class="composer">
     <div id="files" class="row" style="margin-bottom:8px"></div>
     <textarea id="txt" placeholder="Collez ici le sujet d'ECOS, ou écrivez une demande (ex. « ajoute une scène de débriefing »)…"></textarea>
@@ -192,7 +209,10 @@ RÈGLES
 - Si on t'envoie autre chose qu'un sujet d'ECOS, pose au maximum 3 questions courtes.
 - Si l'utilisateur demande une modification, renvoie le guide COMPLET corrigé (il est téléchargé comme un document), sans commentaire avant ou après.
 
-CONCEPTION
+CONSIGNES DE L'UTILISATEUR
+Le message de l'utilisateur peut commencer par un bloc « CONSIGNES DE L'UTILISATEUR ». Ces consignes priment sur les valeurs par défaut de la section CONCEPTION (nombre de scènes, nombre de tags, complexité, etc.) et doivent se voir dans tout le guide. Consigne « Images générées par IA : oui » : pour le décor de chaque scène (champ « Image 360 ») et pour chaque tag Image 2D, ajoute juste après un bloc « Prompt de génération d'image » en citation (>), en anglais, prêt à coller dans un générateur d'images ; pour un décor 360, précise « equirectangular 360° panorama, 2:1 ratio, eye-level camera at 1.6 m, photorealistic, no people's faces, no text », puis décris la pièce et la position des éléments (devant, à gauche, à droite, derrière). Consigne « non » : décris seulement la photo à prendre ou à importer.
+
+CONCEPTION (valeurs par défaut)
 - Une scène = un lieu et une situation, avec un seul décor 360. Tout ce qui se passe face au même patient dans le même box est UNE seule scène, même s'il y a plusieurs tâches. Ne crée une nouvelle scène que si le lieu change (ex. couloir → box → bureau). Vise 2 à 4 scènes.
 - Peu de tags : au maximum 6 tags par scène, Porte comprise. Regroupe plusieurs items de la grille dans une même Question (plusieurs bonnes réponses) ou un même Micro.
 - Varie les tags et limite la vidéo, longue à filmer : au maximum 1 tag Vidéo 2D dans tout le scénario, et seulement si c'est vraiment utile. Préfère Audio (voix du patient), Image 2D (documents, résultats), Info (consignes, résultats, feedback), Question (connaissances, diagnostic, décision, et « quelles questions posez-vous ? »), Micro pour 1 ou 2 items de communication orale.
@@ -204,13 +224,14 @@ FORMAT DE SORTIE (Markdown, dans cet ordre)
 # Guide Uptale : <titre court>
 
 ## 1. Scènes à créer
+Mets en **gras** les libellés de l'interface et en citation (>) chaque texte à coller dans Uptale, pour qu'ils ressortent visuellement.
 Pour chaque scène : « S1 — Nom » puis les réglages exacts (Nom, Type, Image 360 : description de la photo 360 à importer, Audio d'ambiance éventuel).
 
 ## 2. Construction scène par scène
 Pour chaque scène :
 ### S1 — Nom de la scène
 Tableau récapitulatif : | # | Type de tag | Nom du tag | Emplacement dans la vue 360 | Apparaît après | Points |
-Puis, pour chaque tag, un paragraphe « #n — Type : Nom » avec la liste des réglages, onglet par onglet, avec les libellés exacts :
+Puis, pour chaque tag, un sous-titre de niveau 4 « #### #n — Type : Nom », suivi de la liste des réglages, onglet par onglet, avec les libellés exacts :
 - Général : Légende, Visuel, contenu (texte complet à coller, ou média à importer avec son contenu exact) ;
 - Options : interrupteurs à activer ;
 - Avancé : Apparaît après / Disparaît après ;
@@ -294,6 +315,19 @@ function drawFiles(){
   const box=$('#files');box.textContent='';
   st.files.forEach((f,i)=>{const s=document.createElement('span');s.className='file';s.textContent='📄 '+f.name;const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Retirer '+f.name);x.onclick=()=>{st.files.splice(i,1);drawFiles()};s.append(x);box.append(s)});
 }
+const OPT=['oScenes','oLevel','oImg','oMic','oVid','oFb','oFree'];
+OPT.forEach(id=>{const el=$('#'+id);const v=ls.get('eu_'+id);if(v!=null)el.value=v;el.addEventListener('change',()=>{ls.set('eu_'+id,el.value);optSum()})});
+function consignes(){const v=id=>$('#'+id).value.trim();const L=[];
+  L.push('- Nombre de scènes : '+(v('oScenes')||'automatique (2 à 4)'));
+  L.push('- Complexité : '+(v('oLevel')||'standard')+(v('oLevel')==='simple'?' (au maximum 4 tags par scène, pas d\'embranchement)':v('oLevel')==='avancé'?' (jusqu\'à 8 tags par scène, embranchements possibles selon les réponses)':''));
+  L.push('- Images générées par IA : '+v('oImg'));
+  L.push('- Tags Micro : '+(v('oMic')||'quelques-uns (1 ou 2)'));
+  L.push('- Vidéo 2D : '+(v('oVid')||'1 au maximum'));
+  L.push('- Feedback après chaque question : '+v('oFb'));
+  if(v('oFree'))L.push('- Autres consignes : '+v('oFree'));
+  return 'CONSIGNES DE L\'UTILISATEUR\n'+L.join('\n')+'\n\n';}
+function optSum(){const s=$('#oScenes').value;$('#optSum').textContent='· '+(s?s+' scène'+(s>1?'s':''):'scènes auto')+' · '+($('#oLevel').value||'standard')+' · images IA : '+$('#oImg').value}
+optSum();
 function status(t){$('#status').textContent=t||''}
 
 // affichage
@@ -345,24 +379,35 @@ function mdToDocx(md){
     else if(t.tokens)r.push(...runs(t.tokens,base));
     else r.push(new D.TextRun({...base,text:(t.text||t.raw||'').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}))}return r};
   const H=[D.HeadingLevel.HEADING_1,D.HeadingLevel.HEADING_1,D.HeadingLevel.HEADING_2,D.HeadingLevel.HEADING_3,D.HeadingLevel.HEADING_4];
+  const ACC='1D2BD8',LIGHT='E8EBFD',QUOTE='F2F4FA';
   const walk=(toks,lvl=0,quote=false)=>{for(const t of toks){
-    if(t.type==='heading')out.push(new D.Paragraph({heading:H[Math.min(t.depth,4)],children:runs(t.tokens)}));
-    else if(t.type==='paragraph'||t.type==='text')out.push(new D.Paragraph({children:runs(t.tokens||[t]),indent:quote?{left:500}:undefined,spacing:{after:120}}));
+    if(t.type==='heading'){const d=Math.min(t.depth,4);
+      out.push(new D.Paragraph({heading:H[d],children:runs(t.tokens),
+        ...(d===3?{shading:{type:D.ShadingType.CLEAR,fill:LIGHT,color:'auto'},border:{left:{style:D.BorderStyle.SINGLE,size:24,color:ACC,space:6}}}:{}),
+        ...(d===2?{border:{bottom:{style:D.BorderStyle.SINGLE,size:8,color:ACC,space:4}}}:{})}))}
+    else if(t.type==='paragraph'||t.type==='text')out.push(new D.Paragraph({children:runs(t.tokens||[t],quote?{color:'1F2340'}:{}),
+      ...(quote?{shading:{type:D.ShadingType.CLEAR,fill:QUOTE,color:'auto'},border:{left:{style:D.BorderStyle.SINGLE,size:18,color:'8A93FF',space:8}},indent:{left:300,right:300},spacing:{before:60,after:60,line:300}}:{spacing:{after:140,line:300}})}));
     else if(t.type==='list'){t.items.forEach((it,i)=>{
       const pre=it.task?(it.checked?'☑ ':'☐ '):'';
       const inl=it.tokens.filter(x=>x.type==='text'||x.type==='paragraph');
       const ch=[new D.TextRun(pre),...inl.flatMap(x=>runs(x.tokens||[x]))];
-      out.push(new D.Paragraph(t.ordered?{children:[new D.TextRun((t.start||1)+i+'. '),...ch],indent:{left:400*(lvl+1),hanging:300}}:{children:ch,bullet:{level:lvl}}));
-      walk(it.tokens.filter(x=>x.type!=='text'&&x.type!=='paragraph'),lvl+1,quote)})}
+      const sp={after:80,line:280};
+      out.push(new D.Paragraph(t.ordered?{children:[new D.TextRun({text:(t.start||1)+i+'.  ',bold:true,color:ACC}),...ch],indent:{left:420*(lvl+1),hanging:340},spacing:sp}:{children:ch,bullet:{level:lvl},spacing:sp}));
+      walk(it.tokens.filter(x=>x.type!=='text'&&x.type!=='paragraph'),lvl+1,quote)});
+      out.push(new D.Paragraph({spacing:{after:60}}))}
     else if(t.type==='blockquote')walk(t.tokens,lvl,true);
-    else if(t.type==='code')t.text.split('\n').forEach(l=>out.push(new D.Paragraph({children:[new D.TextRun({text:l,font:'Consolas',size:20})]})));
-    else if(t.type==='hr')out.push(new D.Paragraph({border:{bottom:{style:D.BorderStyle.SINGLE,size:6,color:'999999'}}}));
-    else if(t.type==='table'){const cell=(c,h)=>new D.TableCell({children:[new D.Paragraph({children:runs(c.tokens,h?{bold:true}:{})})],shading:h?{fill:'EEEEEE'}:undefined,margins:{top:60,bottom:60,left:80,right:80}});
-      out.push(new D.Table({width:{size:100,type:D.WidthType.PERCENTAGE},rows:[new D.TableRow({tableHeader:true,children:t.header.map(c=>cell(c,true))}),...t.rows.map(r=>new D.TableRow({children:r.map(c=>cell(c))}))]}));
-      out.push(new D.Paragraph(''))}
+    else if(t.type==='code')t.text.split('\n').forEach(l=>out.push(new D.Paragraph({children:[new D.TextRun({text:l,font:'Consolas',size:20})],shading:{type:D.ShadingType.CLEAR,fill:QUOTE,color:'auto'}})));
+    else if(t.type==='hr')out.push(new D.Paragraph({border:{bottom:{style:D.BorderStyle.SINGLE,size:6,color:'BBBBBB'}},spacing:{before:120,after:240}}));
+    else if(t.type==='table'){const cell=(c,h,i)=>new D.TableCell({children:[new D.Paragraph({children:runs(c.tokens,h?{bold:true,color:'FFFFFF'}:{})})],
+        shading:{type:D.ShadingType.CLEAR,color:'auto',fill:h?ACC:(i%2?'F6F7FB':'FFFFFF')},margins:{top:80,bottom:80,left:100,right:100}});
+      const bd={style:D.BorderStyle.SINGLE,size:4,color:'C9CDE0'};
+      out.push(new D.Table({width:{size:100,type:D.WidthType.PERCENTAGE},borders:{top:bd,bottom:bd,left:bd,right:bd,insideHorizontal:bd,insideVertical:bd},
+        rows:[new D.TableRow({tableHeader:true,children:t.header.map(c=>cell(c,true))}),...t.rows.map((r,i)=>new D.TableRow({children:r.map(c=>cell(c,false,i))}))]}));
+      out.push(new D.Paragraph({spacing:{after:200}}))}
   }};
   walk(marked.lexer(md));
-  return new D.Document({styles:{default:{document:{run:{font:'Calibri',size:22}}}},sections:[{properties:{page:{size:{orientation:D.PageOrientation.LANDSCAPE}}},children:out}]});
+  const hs=(id,size,color,before,after,extra={})=>({id,name:id.replace('Heading','Heading '),basedOn:'Normal',next:'Normal',quickFormat:true,run:{size,bold:true,color,font:'Calibri'},paragraph:{spacing:{before,after},keepNext:true,...extra}});
+  return new D.Document({styles:{default:{document:{run:{font:'Calibri',size:22,color:'1A1A1A'}}},paragraphStyles:[hs('Heading1',44,ACC,0,240),hs('Heading2',34,ACC,360,200),hs('Heading3',28,'14163A',360,160,{indent:{left:120}}),hs('Heading4',24,'2B3AE0',280,100)]},sections:[{properties:{page:{size:{orientation:D.PageOrientation.LANDSCAPE}}},children:out}]});
 }
 async function dl(md,ext){
   const title=(md.match(/^#\s+(.+)$/m)||[,'guide-uptale'])[1];
@@ -387,7 +432,8 @@ async function send(){
   const files=st.files.splice(0);drawFiles();$('#txt').value='';
   const label=(files.length?files.map(f=>'📄 '+f.name).join('\n')+(text?'\n\n':''):'')+(text.length>600?text.slice(0,600)+'…':text);
   addMsg('user',label||'(fichier)');
-  st.msgs.push({text:text||(st.msgs.length?'':"Voici le sujet d'ECOS. Produis le guide de construction Uptale."),files});
+  st.msgs.push({text:consignes()+(text||(st.msgs.length?'':"Voici le sujet d'ECOS. Produis le guide de construction Uptale.")),files});
+  if(st.msgs.length===1)$('#opts').open=false;
   const m=addMsg('bot');fillBot(m,'');
   st.busy=true;$('#send').textContent='Arrêter';status('');
   st.ctrl=new AbortController();let out='';
