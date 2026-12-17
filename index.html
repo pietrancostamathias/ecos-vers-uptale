@@ -256,7 +256,7 @@ if(window.claude&&window.claude.use){
   setMode('claude');$('#mKey').disabled=true;$('#mClaude').disabled=false;
   $('#modeNote').textContent='Connexion à votre compte Claude…';
   claude.use('sample').then(s=>{if(s){st.sample=s;setMode('claude')}else{$('#modeNote').textContent="Le moteur Claude intégré n'est pas disponible ici. Téléchargez la version « fichier » de l'outil pour utiliser une clé API."}}).catch(()=>{});
-}else{$('#mClaude').title='Disponible quand la page est ouverte dans claude.ai'}
+}else{document.querySelector('.seg').hidden=true}
 
 // fichiers
 const fileIn=$('#fileIn');
