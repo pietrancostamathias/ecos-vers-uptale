@@ -66,7 +66,8 @@ main{display:flex;flex-direction:column;gap:12px;min-height:70vh}
 .status{font-size:14px;color:var(--muted);min-height:20px}
 .load{display:flex;gap:14px;align-items:center;font-size:17px;font-weight:600}
 .load small{display:block;font-weight:400;color:var(--muted);font-size:14px}
-.spin{width:28px;height:28px;flex:none;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+.spin{width:28px;height:28px;flex:none;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:sp .9s linear infinite;will-change:transform}
+.bar i{transition:width .6s ease}
 @keyframes sp{to{transform:rotate(360deg)}}
 .bar{height:8px;background:var(--soft);border-radius:4px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0}
 .ready h3{margin:0 0 4px;font-size:22px}.ready .tools{border:0;padding:0}
@@ -147,6 +148,7 @@ details summary{cursor:pointer;font-weight:600}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script id="sys" type="text/plain">
 Tu es un expert de la production de scénarios dans l'éditeur de réalité virtuelle Uptale. Ton utilisateur est un médecin enseignant qui construit lui-même le scénario, sans compétence informatique. Il te donne son sujet d'ECOS : il le connaît parfaitement, ne lui rappelle ni le contexte, ni les objectifs, ni le déroulé pédagogique.
@@ -310,39 +312,72 @@ function addMsg(role,content){
   $('#log').append(m);return m;
 }
 function fillBot(m,md,done){
-  m.textContent='';
   if(!done){
-    const n=(md.match(/^## /gm)||[]).length,pct=Math.min(95,5+n*22);
-    const L=document.createElement('div');L.className='load';L.innerHTML='<div class="spin" aria-hidden="true"></div><div>Rédaction du guide en cours…<small></small></div>';
+    let L=m.querySelector('.load');
+    if(!L){m.textContent='';
+      L=document.createElement('div');L.className='load';L.innerHTML='<div class="spin" aria-hidden="true"></div><div>Rédaction du guide en cours…<small></small></div>';
+      const B=document.createElement('div');B.className='bar';B.innerHTML='<i></i>';m.append(L,B)}
+    const n=(md.match(/^## /gm)||[]).length;
     L.querySelector('small').textContent=md?('Partie '+Math.max(1,n)+' sur 4 · '+Math.round(md.length/1000)+' 000 caractères écrits'):'Cela prend en général 1 à 3 minutes. Gardez cette page ouverte.';
-    const B=document.createElement('div');B.className='bar';B.innerHTML='<i></i>';B.firstChild.style.width=(md?pct:3)+'%';
-    m.append(L,B);return;
+    m.querySelector('.bar i').style.width=(md?Math.min(95,5+n*22):3)+'%';
+    return;
   }
+  m.textContent='';
   const isGuide=/^#\s+/m.test(md);
   if(!isGuide){m.append(render(md));return}
   const title=(md.match(/^#\s+(.+)$/m)||[,'Guide Uptale'])[1];
   const R=document.createElement('div');R.className='ready';
   const h=document.createElement('h3');h.textContent='Votre guide est prêt';const p=document.createElement('p');p.className='small';p.textContent=title+' — téléchargez-le pour l\'ouvrir dans Word.';
   const t=document.createElement('div');t.className='tools';
-  const w=document.createElement('button');w.type='button';w.className='pri';w.textContent='Télécharger le guide (Word)';w.onclick=()=>dl(md,'doc');
+  const w=document.createElement('button');w.type='button';w.className='pri';w.textContent='Télécharger le guide (Word)';w.onclick=()=>dl(md,'docx');
   const mdb=document.createElement('button');mdb.type='button';mdb.textContent='Format texte (.md)';mdb.onclick=()=>dl(md,'md');
   const c=document.createElement('button');c.type='button';c.textContent='Copier';
   c.onclick=async()=>{try{await navigator.clipboard.writeText(md);c.textContent='Copié ✓'}catch(e){c.textContent='Copie refusée'}};
   t.append(w,mdb,c);R.append(h,p,t);m.append(R);
 }
+function mdToDocx(md){
+  const D=window.docx,out=[];
+  const runs=(toks,base={})=>{const r=[];for(const t of toks||[]){
+    if(t.type==='strong')r.push(...runs(t.tokens,{...base,bold:true}));
+    else if(t.type==='em')r.push(...runs(t.tokens,{...base,italics:true}));
+    else if(t.type==='codespan')r.push(new D.TextRun({...base,text:t.text,font:'Consolas'}));
+    else if(t.type==='br')r.push(new D.TextRun({break:1}));
+    else if(t.tokens)r.push(...runs(t.tokens,base));
+    else r.push(new D.TextRun({...base,text:(t.text||t.raw||'').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}))}return r};
+  const H=[D.HeadingLevel.HEADING_1,D.HeadingLevel.HEADING_1,D.HeadingLevel.HEADING_2,D.HeadingLevel.HEADING_3,D.HeadingLevel.HEADING_4];
+  const walk=(toks,lvl=0,quote=false)=>{for(const t of toks){
+    if(t.type==='heading')out.push(new D.Paragraph({heading:H[Math.min(t.depth,4)],children:runs(t.tokens)}));
+    else if(t.type==='paragraph'||t.type==='text')out.push(new D.Paragraph({children:runs(t.tokens||[t]),indent:quote?{left:500}:undefined,spacing:{after:120}}));
+    else if(t.type==='list'){t.items.forEach((it,i)=>{
+      const pre=it.task?(it.checked?'☑ ':'☐ '):'';
+      const inl=it.tokens.filter(x=>x.type==='text'||x.type==='paragraph');
+      const ch=[new D.TextRun(pre),...inl.flatMap(x=>runs(x.tokens||[x]))];
+      out.push(new D.Paragraph(t.ordered?{children:[new D.TextRun((t.start||1)+i+'. '),...ch],indent:{left:400*(lvl+1),hanging:300}}:{children:ch,bullet:{level:lvl}}));
+      walk(it.tokens.filter(x=>x.type!=='text'&&x.type!=='paragraph'),lvl+1,quote)})}
+    else if(t.type==='blockquote')walk(t.tokens,lvl,true);
+    else if(t.type==='code')t.text.split('\n').forEach(l=>out.push(new D.Paragraph({children:[new D.TextRun({text:l,font:'Consolas',size:20})]})));
+    else if(t.type==='hr')out.push(new D.Paragraph({border:{bottom:{style:D.BorderStyle.SINGLE,size:6,color:'999999'}}}));
+    else if(t.type==='table'){const cell=(c,h)=>new D.TableCell({children:[new D.Paragraph({children:runs(c.tokens,h?{bold:true}:{})})],shading:h?{fill:'EEEEEE'}:undefined,margins:{top:60,bottom:60,left:80,right:80}});
+      out.push(new D.Table({width:{size:100,type:D.WidthType.PERCENTAGE},rows:[new D.TableRow({tableHeader:true,children:t.header.map(c=>cell(c,true))}),...t.rows.map(r=>new D.TableRow({children:r.map(c=>cell(c))}))]}));
+      out.push(new D.Paragraph(''))}
+  }};
+  walk(marked.lexer(md));
+  return new D.Document({styles:{default:{document:{run:{font:'Calibri',size:22}}}},sections:[{properties:{page:{size:{orientation:D.PageOrientation.LANDSCAPE}}},children:out}]});
+}
 async function dl(md,ext){
   const title=(md.match(/^#\s+(.+)$/m)||[,'guide-uptale'])[1];
-  const name=title.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,60)+'.'+ext;
-  let data=md;
-  if(ext==='doc'){const body=window.DOMPurify?DOMPurify.sanitize(marked.parse(md)):md;
-    data='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+name+'</title><style>body{font-family:Calibri,Arial;font-size:11pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px;vertical-align:top}th{background:#eee}h1{color:#1d2bd8}</style></head><body>'+body+'</body></html>'}
-  const blob=new Blob(['﻿'+data],{type:ext==='doc'?'application/msword':'text/markdown'});
+  const name=title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,60)+'.'+ext;
+  let blob;
+  try{
+    if(ext==='docx')blob=await docx.Packer.toBlob(mdToDocx(md));
+    else blob=new Blob(['\ufeff'+md],{type:'text/markdown'});
+  }catch(e){status('Impossible de créer le document Word : '+e.message);return}
   try{
     if(window.claude&&window.claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}}
   }catch(e){}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-
 // envoi
 async function send(){
   if(st.busy){st.ctrl?.abort();return}
